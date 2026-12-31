@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  /* Drexx green. brand-600 and up are for fills that carry white text (better contrast). */
+  --color-brand: #16a34a;
+  --color-brand-700: #166534;
+  --color-brand-600: #15803d;
+  --color-brand-400: #4ade80;
+  --color-brand-50: #e8f9ee;
+  --color-ink: #0f1f17;
+  --color-muted: #667085;
+  --color-line: #e1eee6;
+  --color-canvas: #e9f6ee;
+  --color-night: #0f2a1a;
+  --color-night-2: #163a25;
+  --color-night-3: #1e4a31;
+  --color-ok: #16a34a;
+  --color-warn: #d97706;
+  --color-bad: #dc2626;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The detail card from the inspiration: solid green, no glass effects. */
+.brand-card {
+  background: linear-gradient(135deg, #14532d 0%, #166534 50%, #15803d 100%);
+  color: #fff;
+}
+
+/* Solid tint, not a translucent or blurred layer. */
+.tile-on-brand {
+  background: #1f7a42;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.toast-in {
+  animation: toast-in 0.2s ease-out;
+}
+
+input[type="date"],
+input[type="month"] {
+  min-height: 2.75rem;
+}

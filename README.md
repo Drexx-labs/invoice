@@ -26,7 +26,7 @@ Run the backend first (see its README) and create the first admin with `npm run 
 | `/pay/:id?t=TOKEN` | Public invoice page. Customer enters email, name and phone, then goes to the gateway |
 | `/pay/r/:reference` | Where the gateway returns. Confirms with the backend and offers the PDF receipt |
 
-## Design notes
+
 
 - Forms open in a sheet that slides up from the bottom on phones and a right drawer on larger screens (`components/Sheet.js`).
 - The layout fills the screen width like the inspiration: floating pill nav and filter row on desktop, bottom tab bar on phones, list plus detail side by side on large screens and a sheet for detail on small ones.

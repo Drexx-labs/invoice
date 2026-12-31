@@ -1,5 +1,6 @@
 import './globals.css';
 import { ToastProvider } from '@/components/Toast';
+import PwaGestures from '@/components/PwaGestures';
 
 export const metadata = {
   title: 'Drexx Invoice',
@@ -19,6 +20,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className="min-h-dvh">
         <ToastProvider>{children}</ToastProvider>
+        <PwaGestures />
       </body>
     </html>
   );

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- New app icons
+- Installed app: zoom disabled, pull to refresh added
+
 ## 1.4.0
 
 - Installable as an app (manifest, icons, service worker)

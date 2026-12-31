@@ -64,3 +64,18 @@ input[type="date"],
 input[type="month"] {
   min-height: 2.75rem;
 }
+
+/* Installed app only (class set by PwaGestures). */
+html.pwa {
+  touch-action: pan-x pan-y; /* blocks pinch and double-tap zoom */
+  overscroll-behavior-y: contain; /* stops the browser's own pull to refresh doubling up */
+}
+html.pwa body {
+  overscroll-behavior-y: contain;
+}
+/* iOS zooms into focused fields smaller than 16px */
+html.pwa input,
+html.pwa select,
+html.pwa textarea {
+  font-size: 16px;
+}

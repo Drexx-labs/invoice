@@ -4,7 +4,8 @@ import { ToastProvider } from '@/components/Toast';
 export const metadata = {
   title: 'Drexx Invoice',
   description: 'Create, send and track invoices in one place.',
-  icons: { icon: '/logo.png' },
+  icons: { icon: '/logo.png', apple: '/apple-icon.png' },
+  appleWebApp: { capable: true, title: 'Invoice' },
 };
 
 export const viewport = {

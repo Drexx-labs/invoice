@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { disablePush, refreshPush } from '@/lib/push';
+import '@/lib/install';
 import { Spinner } from './ui';
 
 const AuthCtx = createContext({ admin: null, logout: () => {} });
@@ -17,7 +19,11 @@ export function AuthGate({ children }) {
     let alive = true;
     api
       .get('/auth/me')
-      .then((r) => alive && setAdmin(r.admin))
+      .then((r) => {
+        if (!alive) return;
+        setAdmin(r.admin);
+        refreshPush();
+      })
       .catch(() => alive && router.replace('/login'));
     return () => {
       alive = false;
@@ -25,6 +31,7 @@ export function AuthGate({ children }) {
   }, [router]);
 
   const logout = useCallback(async () => {
+    await disablePush(); // needs the session, so before signing out
     await api.post('/auth/logout').catch(() => {});
     router.replace('/login');
   }, [router]);

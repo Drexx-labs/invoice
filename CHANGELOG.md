@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Installable as an app (manifest, icons, service worker)
+- Settings, This device: payment alerts by FCM push. Needs the NEXT_PUBLIC_FIREBASE_* values and backend 1.3.0
+- Saved customer details are used at checkout
+
 ## 1.3.0
 
 - Settings: Credo replaced with PocketFi. API keys sheet has base URL (with Test and Live shortcuts), business ID, public key and secret key. Needs backend 1.2.0

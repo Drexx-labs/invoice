@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/Shell';
 import Sheet from '@/components/Sheet';
+import DeviceCard from '@/components/DeviceCard';
 import { useAuth } from '@/components/Auth';
 import { useToast } from '@/components/Toast';
 import { Badge, Button, Field, Input, Skeleton, Toggle, cn } from '@/components/ui';
@@ -36,6 +37,8 @@ export default function SettingsPage() {
         <p className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Only an owner can change settings. You can view them here.</p>
       )}
       {error && <p className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-bad">{error.message}</p>}
+
+      <div className="mb-3 grid"><DeviceCard /></div>
 
       {loading && !data ? (
         <div className="grid gap-3 lg:grid-cols-2"><Skeleton className="h-60" /><Skeleton className="h-60" /></div>

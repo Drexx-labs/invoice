@@ -11,6 +11,19 @@ import { previewSchedule } from '@/lib/installments';
 
 const blankItem = () => ({ description: '', details: '', quantity: '1', unit: '' });
 
+const PROVIDERS = [
+  { id: 'paystack', name: 'Paystack' },
+  { id: 'pocketfi', name: 'PocketFi' },
+];
+
+const toPayForm = ({ provider, fees }) => ({
+  provider,
+  feesOn: fees.enabled,
+  percent: String(fees.percent),
+  flat: fromKobo(fees.flat),
+  cap: fromKobo(fees.cap),
+});
+
 /**
  * Create or edit an invoice. Edit mode keeps already paid installments untouched, and locks
  * the items once any money has been received.
@@ -30,14 +43,18 @@ export default function InvoiceForm({ open, onClose, invoice, presetCustomerId, 
   const [months, setMonths] = useState('3');
   const [ipp, setIpp] = useState('0');
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  const [customPay, setCustomPay] = useState(false);
+  const [pay, setPay] = useState({ provider: 'paystack', feesOn: false, percent: '0', flat: '', cap: '' });
+  const config = useFetch(open ? '/admin/settings' : null);
+  const defaults = config.data?.settings;
 
   const editing = Boolean(invoice);
   const locked = editing && invoice.amountPaid > 0;
 
   useEffect(() => {
     if (!open) return;
-    setError('');
+    setCustomPay(Boolean(invoice?.paymentOverride));
+    if (invoice?.paymentOverride) setPay(toPayForm(invoice.paymentOverride));
     if (invoice) {
       setMode(invoice.customerId ? 'existing' : 'email');
       setCustomerId(invoice.customerId || '');
@@ -85,8 +102,14 @@ export default function InvoiceForm({ open, onClose, invoice, presetCustomerId, 
 
   const setItem = (i, k, v) => setItems((s) => s.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
 
+  const setPayField = (k, v) => setPay((p) => ({ ...p, [k]: v }));
+  const toggleCustomPay = (on) => {
+    // Start from the current defaults so only what differs needs changing.
+    if (on && defaults) setPay(toPayForm(defaults));
+    setCustomPay(on);
+  };
+
   async function save(sendAfter) {
-    setError('');
     const cleanItems = items
       .filter((i) => i.description.trim())
       .map((i) => ({
@@ -95,11 +118,11 @@ export default function InvoiceForm({ open, onClose, invoice, presetCustomerId, 
         quantity: Math.max(1, Math.round(Number(i.quantity) || 1)),
         unitAmount: toKobo(i.unit),
       }));
-    if (!cleanItems.length) return setError('Add at least one item');
-    if (cleanItems.some((i) => i.unitAmount < 1)) return setError('Every item needs an amount');
-    if (mode === 'existing' && !customerId) return setError('Choose a customer, or switch to entering an email');
-    if (mode === 'email' && !/^\S+@\S+\.\S+$/.test(email)) return setError('Enter a valid customer email');
-    if (instOn && schedule.length === 0) return setError('Those installment settings do not work for this amount');
+    if (!cleanItems.length) return toast('Add at least one item', 'error');
+    if (cleanItems.some((i) => i.unitAmount < 1)) return toast('Every item needs an amount', 'error');
+    if (mode === 'existing' && !customerId) return toast('Choose a customer, or switch to entering an email', 'error');
+    if (mode === 'email' && !/^\S+@\S+\.\S+$/.test(email)) return toast('Enter a valid customer email', 'error');
+    if (instOn && schedule.length === 0) return toast('Those installment settings do not work for this amount', 'error');
 
     const body = {
       ...(mode === 'existing' ? { customerId } : { customerEmail: email.trim(), customerName: name.trim() }),
@@ -107,23 +130,32 @@ export default function InvoiceForm({ open, onClose, invoice, presetCustomerId, 
       notes: notes.trim(),
       dueDate,
       installment: instOn ? { enabled: true, months: Number(months), ippPercent: Number(ipp) || 0 } : { enabled: false },
+      paymentOverride: customPay
+        ? {
+            provider: pay.provider,
+            fees: { enabled: pay.feesOn, percent: Number(pay.percent) || 0, flat: toKobo(pay.flat), cap: toKobo(pay.cap) },
+          }
+        : null,
     };
     if (locked) delete body.items;
 
     setBusy(sendAfter ? 'send' : 'save');
     try {
       let inv;
+      let emailError = null;
       if (editing) {
         inv = (await api.put(`/admin/invoices/${invoice.id}`, body)).invoice;
-        if (sendAfter) await api.post(`/admin/invoices/${invoice.id}/send`, { email: true });
+        if (sendAfter) ({ emailError } = await api.post(`/admin/invoices/${invoice.id}/send`, { email: true }));
       } else {
         inv = (await api.post('/admin/invoices', { ...body, send: sendAfter })).invoice;
+        emailError = inv.emailError;
       }
-      toast(sendAfter ? 'Invoice saved and emailed' : editing ? 'Invoice updated' : 'Draft created');
+      if (emailError) toast(`Invoice saved, but the email failed: ${emailError}`, 'error');
+      else toast(sendAfter ? 'Invoice saved and emailed' : editing ? 'Invoice updated' : 'Draft created');
       onSaved?.(inv);
       onClose();
     } catch (err) {
-      setError(err.message);
+      toast(err.message, 'error');
     } finally {
       setBusy('');
     }
@@ -292,7 +324,47 @@ export default function InvoiceForm({ open, onClose, invoice, presetCustomerId, 
           )}
         </section>
 
-        {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
+        {/* Payment provider and fee for this invoice only */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-4 rounded-3xl border border-line p-4">
+            <div>
+              <h3 className="font-bold">Custom payment settings</h3>
+              <p className="text-sm text-muted">Change the provider and fee for this invoice only.</p>
+            </div>
+            <Toggle checked={customPay} onChange={toggleCustomPay} label="Custom payment settings" disabled={!defaults} />
+          </div>
+
+          {customPay && (
+            <div className="space-y-3 rounded-3xl bg-[#eef9f2] p-4">
+              <Field label="Payment provider">
+                <Select value={pay.provider} onChange={(e) => setPayField('provider', e.target.value)}>
+                  {PROVIDERS.map((p) => (
+                    <option key={p.id} value={p.id} disabled={config.data?.providers?.[p.id] === false}>
+                      {p.name}{config.data?.providers?.[p.id] === false ? ' (keys missing)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm font-semibold">Charge a fee</span>
+                <Toggle checked={pay.feesOn} onChange={(v) => setPayField('feesOn', v)} label="Charge a fee" />
+              </div>
+              {pay.feesOn && (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Field label="Percentage (%)">
+                    <Input type="number" min="0" max="50" step="0.01" inputMode="decimal" value={pay.percent} onChange={(e) => setPayField('percent', e.target.value)} />
+                  </Field>
+                  <Field label="Flat (NGN)">
+                    <Input type="number" min="0" step="0.01" inputMode="decimal" value={pay.flat} onChange={(e) => setPayField('flat', e.target.value)} placeholder="0" />
+                  </Field>
+                  <Field label="Cap (NGN)" hint="Empty for no cap">
+                    <Input type="number" min="0" step="0.01" inputMode="decimal" value={pay.cap} onChange={(e) => setPayField('cap', e.target.value)} placeholder="0" />
+                  </Field>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       </div>
     </Sheet>
   );

@@ -12,19 +12,17 @@ export default function DeviceCard() {
   const install = useInstall();
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => setOn(pushEnabled()), []);
 
   async function toggle() {
     setBusy(true);
-    setError('');
     try {
       await (on ? disablePush() : enablePush());
       setOn(!on);
       toast(on ? 'Payment alerts off' : 'Payment alerts on');
     } catch (err) {
-      setError(err.message);
+      toast(err.message, 'error');
     } finally {
       setBusy(false);
     }
@@ -45,7 +43,6 @@ export default function DeviceCard() {
         </div>
       </div>
       {!pushConfigured && <p className="mt-3 text-sm text-amber-800">Add the NEXT_PUBLIC_FIREBASE_* values to the frontend environment to enable alerts.</p>}
-      {error && <p role="alert" className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
     </section>
   );
 }

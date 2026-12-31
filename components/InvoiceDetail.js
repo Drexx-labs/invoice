@@ -26,6 +26,12 @@ const eventText = (e) => {
   return typeof l === 'function' ? l(e) : l || e.type;
 };
 
+const feeText = (f) => {
+  if (!f.enabled) return 'no fee';
+  const parts = [f.percent ? `${f.percent}%` : '', f.flat ? naira(f.flat) : ''].filter(Boolean).join(' + ') || naira(0);
+  return `fee ${parts}${f.cap ? `, capped at ${naira(f.cap)}` : ''}`;
+};
+
 /**
  * The green detail card from the inspiration, solid colour, no glass.
  * Shows items, installments, totals, actions, payment attempts and the full timeline.
@@ -115,6 +121,12 @@ export default function InvoiceDetail({ id, onChanged, onEdit, compact = false }
       </div>
 
       {inv.notes && <p className="mt-4 rounded-2xl bg-[#0f4d27] px-4 py-3 text-sm text-white/90">{inv.notes}</p>}
+
+      {inv.paymentOverride && (
+        <p className="mt-4 rounded-2xl bg-[#0f4d27] px-4 py-3 text-sm text-white/90">
+          Custom payment: <span className="font-bold capitalize">{inv.paymentOverride.provider}</span> · {feeText(inv.paymentOverride.fees)}
+        </p>
+      )}
 
       {/* Installments */}
       {inst && (

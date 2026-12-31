@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- Create and edit invoice: custom payment provider and fee for that invoice only. Needs backend 1.4.0
+- Toasts now appear at the top, and save errors show as toasts instead of at the bottom of the form
+
 ## 1.5.0
 
 - New app icons

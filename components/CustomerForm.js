@@ -13,12 +13,10 @@ export default function CustomerForm({ open, onClose, customer, onSaved }) {
   const toast = useToast();
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     if (open) {
       setForm(customer ? { ...EMPTY, ...customer } : EMPTY);
-      setError('');
     }
   }, [open, customer]);
 
@@ -27,7 +25,6 @@ export default function CustomerForm({ open, onClose, customer, onSaved }) {
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
-    setError('');
     try {
       const body = { name: form.name, email: form.email, phone: form.phone, company: form.company, role: form.role };
       const res = customer ? await api.put(`/admin/customers/${customer.id}`, body) : await api.post('/admin/customers', body);
@@ -35,7 +32,7 @@ export default function CustomerForm({ open, onClose, customer, onSaved }) {
       onSaved?.(res.customer);
       onClose();
     } catch (err) {
-      setError(err.message);
+      toast(err.message, 'error');
     } finally {
       setBusy(false);
     }
@@ -71,7 +68,6 @@ export default function CustomerForm({ open, onClose, customer, onSaved }) {
             <Input value={form.role} onChange={set('role')} placeholder="Marketing Director" />
           </Field>
         </div>
-        {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
       </form>
     </Sheet>
   );

@@ -148,7 +148,6 @@ function PaymentsSheet({ open, onClose, settings, providers, onSaved }) {
   const [cap, setCap] = useState('');
   const [ics, setIcs] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     if (open && settings) {
@@ -158,13 +157,11 @@ function PaymentsSheet({ open, onClose, settings, providers, onSaved }) {
       setFlat(fromKobo(settings.fees.flat));
       setCap(fromKobo(settings.fees.cap));
       setIcs(settings.attachIcs);
-      setError('');
     }
   }, [open, settings]);
 
   async function save() {
     setBusy(true);
-    setError('');
     try {
       await api.put('/admin/settings', {
         provider,
@@ -175,7 +172,7 @@ function PaymentsSheet({ open, onClose, settings, providers, onSaved }) {
       onSaved();
       onClose();
     } catch (err) {
-      setError(err.message);
+      toast(err.message, 'error');
     } finally {
       setBusy(false);
     }
@@ -245,8 +242,6 @@ function PaymentsSheet({ open, onClose, settings, providers, onSaved }) {
           </div>
           <Toggle checked={ics} onChange={setIcs} label="Attach calendar reminders" />
         </div>
-
-        {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
       </div>
     </Sheet>
   );
@@ -273,14 +268,12 @@ function SecretsSheet({ open, onClose, status, onSaved }) {
   const [clear, setClear] = useState([]);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     if (open) {
       setValues({});
       setClear([]);
       setPassword('');
-      setError('');
     }
   }, [open]);
 
@@ -290,7 +283,6 @@ function SecretsSheet({ open, onClose, status, onSaved }) {
 
   async function save() {
     setBusy(true);
-    setError('');
     try {
       const sent = Object.fromEntries(Object.entries(values).filter(([n, v]) => v && v.trim() && !clear.includes(n)));
       await api.put('/admin/secrets', { password, values: sent, clear });
@@ -298,7 +290,7 @@ function SecretsSheet({ open, onClose, status, onSaved }) {
       onSaved();
       onClose();
     } catch (err) {
-      setError(err.message);
+      toast(err.message, 'error');
     } finally {
       setBusy(false);
     }
@@ -374,8 +366,6 @@ function SecretsSheet({ open, onClose, status, onSaved }) {
             <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
         </section>
-
-        {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
       </div>
     </Sheet>
   );
@@ -385,12 +375,10 @@ function BusinessSheet({ open, onClose, settings, onSaved }) {
   const toast = useToast();
   const [f, setF] = useState({ name: '', email: '', supportEmail: '', phone: '', address: '' });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     if (open && settings) {
       setF({ name: '', email: '', supportEmail: '', phone: '', address: '', ...settings.business });
-      setError('');
     }
   }, [open, settings]);
 
@@ -398,14 +386,13 @@ function BusinessSheet({ open, onClose, settings, onSaved }) {
 
   async function save() {
     setBusy(true);
-    setError('');
     try {
       await api.put('/admin/settings', { business: f });
       toast('Business details saved');
       onSaved();
       onClose();
     } catch (err) {
-      setError(err.message);
+      toast(err.message, 'error');
     } finally {
       setBusy(false);
     }
@@ -424,7 +411,6 @@ function BusinessSheet({ open, onClose, settings, onSaved }) {
         <Field label="Support email"><Input type="email" value={f.supportEmail} onChange={set('supportEmail')} /></Field>
         <Field label="Phone"><Input type="tel" value={f.phone} onChange={set('phone')} /></Field>
         <Field label="Address"><Input value={f.address} onChange={set('address')} /></Field>
-        {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-bad">{error}</p>}
       </div>
     </Sheet>
   );
